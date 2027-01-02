@@ -176,3 +176,33 @@ def test_get_task_com_arquivo_invalido_levanta_task_error(tmp_path):
     with pytest.raises(TaskError, match="tarefa invalida") as exc:
         get_task("quebrado", tmp_path)
     assert str(caminho) in str(exc.value)
+
+
+@pytest.mark.parametrize(
+    "nome",
+    ["../x", "a/b", "a\\b", "..", ".", "a..b", ""],
+    ids=[
+        "ponto-ponto-barra",
+        "barra",
+        "barra-invertida",
+        "ponto-ponto",
+        "ponto",
+        "ponto-ponto-no-meio",
+        "vazio",
+    ],
+)
+def test_get_task_recusa_nome_com_caminho(tmp_path, nome):
+    diretorio = _duas_tarefas(tmp_path)
+    with pytest.raises(TaskError, match="nome de tarefa invalido") as exc:
+        get_task(nome, diretorio)
+    assert repr(nome) in str(exc.value)
+
+
+def test_get_task_nao_le_yaml_fora_do_diretorio_de_tarefas(tmp_path):
+    diretorio = tmp_path / "tasks"
+    diretorio.mkdir()
+    # YAML valido, mas gravado acima do diretorio de tarefas
+    _escrever(tmp_path, "fora.yaml", YAML_BASELINE.format(name="fora"))
+    # Sem a trava, tasks/../fora.yaml resolve para esse arquivo e seria lido
+    with pytest.raises(TaskError, match="nome de tarefa invalido"):
+        get_task("../fora", diretorio)

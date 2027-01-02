@@ -52,6 +52,11 @@ def list_tasks(tasks_dir: str | Path = TASKS_DIR) -> list[TaskSpec]:
 
 
 def get_task(name: str, tasks_dir: str | Path = TASKS_DIR) -> TaskSpec:
+    # O nome e so o nome do arquivo: um separador ou ".." abriria YAML de fora de tasks_dir
+    if not name or name == "." or ".." in name or "/" in name or "\\" in name:
+        raise TaskError(
+            f"nome de tarefa invalido: {name!r}. Use so o nome do arquivo, sem separador de pasta"
+        )
     caminho = Path(tasks_dir) / f"{name}.yaml"
     if not caminho.exists():
         disponiveis = ", ".join(t.name for t in list_tasks(tasks_dir))
